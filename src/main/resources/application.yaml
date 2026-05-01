@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: health-api
+
+app:
+  customValue: "Value from Configuration file"    

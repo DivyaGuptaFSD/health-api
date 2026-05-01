@@ -1,0 +1,116 @@
+# GitLab CI/CD Pipeline for Spring Boot App
+
+image: maven:3.9.9-eclipse-temurin-17
+
+#pipeline stages
+stages:
+  - build
+  - test
+  - package
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+  BUILD_VERSION: "1.0.$CI_PIPELINE_ID"
+
+# Cache Maven dependencies to speed up pipeline
+cache:
+  paths:
+    - .m2/repository
+
+
+# Stage 1: Build
+build-job:
+  stage: build
+  script:
+    - echo "Starting build stage"
+    - mvn clean compile
+
+# Stage 2: Test
+test-job:
+  stage: test
+  script:
+    - echo "Running unit tests"
+    - mvn test
+
+
+# Stage 3: Package
+package-job:
+  stage: package
+  script:
+    - echo "Packaging Spring Boot application"
+    
+    - export BUILD_VERSION=$BUILD_VERSION
+    
+    # Package the application (skip tests here since already run)
+    - mvn package -DskipTests
+
+  artifacts:
+    # Store generated JAR file as pipeline artifact
+    paths:
+      - target/*.jar
+    expire_in: 1 week
+
+
+# ----------------------------------------
+# Security Scanning (Add-on)
+# ----------------------------------------
+# You can add a security scan stage like below:
+#
+# security-scan:
+#   stage: test
+#   script:
+#     - echo "Running security scan..."
+#     - mvn verify
+#     # Example tool:
+#     # - Veracode
+#
+# Purpose:
+# - Detect vulnerabilities in dependencies
+# - Ensure secure coding practices
+
+# ----------------------------------------
+# Deployment (Add-on)
+# ----------------------------------------
+# Example deployment strategies:
+
+# 1. AWS Deployment:
+# deploy-aws:
+#   stage: deploy
+#   script:
+#     - echo "Deploying to AWS"
+#     - aws s3 cp target/*.jar s3://your-bucket/
+#     # Then deploy via:
+#     # - ECS
+#     # - Elastic Beanstalk
+#     # - EC2
+
+# 2. On-Prem Deployment:
+# deploy-onprem:
+#   stage: deploy
+#   script:
+#     - echo "Deploying to on-prem server..."
+#     - scp target/*.jar user@server:/opt/app/
+#     - ssh user@server "systemctl restart my-app"
+
+# ----------------------------------------
+# Notes:
+# ----------------------------------------
+# 1. BUILD_VERSION is available inside the app via:
+#    System.getenv("BUILD_VERSION")
+#
+# 2. Pipeline flow:
+#    Build → Test → Package → Artifact stored
+#
+# 3. Artifacts can be downloaded from:
+#    GitLab → CI/CD → Jobs → Artifacts
+#
+# 4. This pipeline ensures:
+#    - Code compilation
+#    - Test validation
+#    - JAR packaging
+#    - Version injection
+#
+# 5. Easy to extend with:
+#    - Docker build
+#    - Kubernetes deployment
+#    - Monitoring integration
